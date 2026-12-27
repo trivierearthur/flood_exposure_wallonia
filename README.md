@@ -1,89 +1,57 @@
-Flood Exposure & Historical Flood Analysis — Wallonia (Liège Province)
+# Flood exposure in Wallonia: Liège province
 
-A 2D geospatial exploratory data analysis (EDA) and interactive dashboard investigating flood hazard exposure, resident vulnerability, and the July 2021 flood event across municipalities and statistical sectors in the Province of Liège, Wallonia.
+Which municipalities in Liège province are most exposed to flood hazard, and how far did the July 2021 flood reach beyond the mapped zones?
 
-Project Overview
+An interactive dashboard (Dash, Plotly, GeoPandas) with a map linked to a ranking, an income scatterplot and a district comparison.
 
-Wallonia—and the Province of Liège in particular—experienced catastrophic flooding in July 2021 along the Meuse, Vesdre, Ourthe, and Amblève river basins. This project combines official Walloon flood hazard zoning (Aléa d'inondation), Belgian statistical sector boundaries, demographic data, and July 2021 flood extent records to quantify spatial exposure and visualize high-risk areas.
+## First results (estimates)
 
-Core Objectives
+| Finding | Value |
+|---|---|
+| Residents in mapped hazard zones (low or higher), city of Liège | about 12,980 |
+| Same measure, Bassenge | about 3,280 (about 36% of residents) |
+| Residents in July 2021 flooded areas, Liège / Verviers | about 9,680 / 9,040 |
+| Flooded area outside any mapped hazard zone, Verviers | 81% |
 
-• Municipal & Provincial Flood Share: Quantify the proportion of land area exposed to low, medium, and high flood hazard zones across Liège municipalities (flood_share_one_municipality.py, flood_share_liege_province.py).
-• Resident Exposure Analysis: Cross-reference spatial flood hazard polygons with population/resident statistics at the statistical sector level to estimate human exposure (exposure_residents.py).
-• July 2021 Flood Event Comparison: Fetch and analyze empirical spatial data from the July 2021 floods (download_july2021.py, july2021.py) against official regulatory flood hazard maps.
-• Interactive Visualization: Explore spatial distributions, municipal rankings, and exposure metrics through an interactive dashboard (dashboard.py).
+## Data (not included in the repository)
 
-Repository Structure
+| Folder | Content | Source |
+|---|---|---|
+| `data/flood_liege/` | Flood hazard map, Liège province (Shapefile) | [SPW Géoportail](https://geoportail.wallonie.be/catalogue/14084108-2c7b-4091-b62d-ff0fc235213a.html) |
+| `data/sectors/` | Statistical sectors 2026 (Shapefile, EPSG:31370) | [Statbel](https://data.europa.eu/data/datasets/nodeid6965) |
+| `data/population/` | Population by statistical sector 2026 (TXT) | [Statbel](https://statbel.fgov.be/en/open-data) |
+| `data/income/` | Fiscal statistics on income by municipality (XLSX, 2024 used) | [Statbel](https://statbel.fgov.be/en/open-data/fiscal-statistics-income) |
+| `data/floods_2021/` | Flooded areas, July 2021 (created by `download_july2021.py`) | [SPW](https://geoportail.wallonie.be/catalogue/5fa27752-74a6-4cf5-bfb9-d0d5d7e9d35c.html) |
 
-Show Code
-Download diagram SVG
+Downloaded in December 2026. Licences: TO CHECK for each dataset.
 
-Data Setup
+## Run
 
-Raw shapefiles exceed GitHub's 100 MB file size limit and are excluded from version control via .gitignore. However, pre-computed summary outputs (exposure_liege.csv and flood_share_liege.csv) are included in the repository.
-To reproduce the full geospatial pipeline from scratch, download the official datasets below and extract them into the data/ directory:
-1. Wallonia Flood Hazard Zoning (Aléa d'inondation)
-	• Source: Géoportail de la Wallonie (WalOnMap)
-	• Files: ALEA_INOND__ALEA.shp (along with .dbf, .shx, .prj, .cpg)
-	• Target Directory: data/flood_liege/
-2. Belgian Statistical Sectors (2026 — EPSG:31370 / Belgian Lambert 72)
-	• Source: Statbel Open Data — Statistical Sectors
-	• Files: sh_statbel_statistical_sectors_31370_20260101.shp (and associated sidecar files)
-	• Target Directory: data/sectors/
-3. July 2021 Flood Event Data
-	• Run python download_july2021.py to retrieve the July 2021 flood event datasets locally.
+Python 3.12, from the project folder:
 
-Installation & Usage
+    python -m venv venv
+    venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+    pip install -r requirements.txt
 
+    python exposure_residents.py   # creates exposure_liege.csv
+    python download_july2021.py    # fetches the July 2021 areas
+    python july2021.py             # creates july2021_liege.csv and .geojson
+    python dashboard.py            # then open http://127.0.0.1:8050
 
-1. Clone the Repository
+The first dashboard start prepares `july2021_light.geojson`. Delete that file if you regenerate the July 2021 data.
 
-bash
-git clone https://github.com/trivierearthur/flood_exposure_wallonia.git
-cd flood_exposure_wallonia
-Use code with caution.
+Earlier land-only steps, not needed for the dashboard: `flood_share_one_municipality.py` and `flood_share_liege_province.py`.
 
-2. Set Up the Environment
+## Method
+- Areas are calculated in Belgian Lambert 72 (EPSG:31370). Overlapping polygons count once.
+- Three hazard scenarios: all levels (including very low), low or higher, and high only.
+- Residents exposed = sector residents x share of the sector's area in the zone, summed per municipality.
+- July 2021 flooded areas combine several SPW layers (digitisation, modelling, surveys, satellite). "Outside mapped hazard" compares them with all hazard levels.
+- Map classes are quantiles (up to five). Borders and the flood layer are simplified for display only.
+- Income is total net taxable income divided by residents.
 
-Create a virtual environment and install the required packages from requirements.txt:
-bash
-python -m venv venv
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-
-pip install -r requirements.txt
-Use code with caution.
-
-3. Run the Analysis Pipeline
-
-After placing the shapefiles in data/, execute the scripts in sequence or individually:
-bash
-# 1. Download July 2021 flood event data
-python download_july2021.py
-
-# 2. Compute flood shares for a single municipality or across Liège Province
-python flood_share_one_municipality.py
-python flood_share_liege_province.py
-
-# 3. Calculate resident exposure metrics
-python exposure_residents.py
-
-# 4. Analyze the July 2021 flood footprint
-python july2021.py
-Use code with caution.
-
-4. Launch the Dashboard
-
-Run the interactive dashboard to explore the spatial layers and municipal metrics:
-bash
-streamlit run dashboard.py
-# (Or `python dashboard.py` if built with Dash/Panel/Plotly)
-Use code with caution.
-
-Methodology & Technical Notes
-
-• Coordinate Reference System (CRS): All spatial operations, polygon intersections, and area calculations are standardized in EPSG:31370 (Belge 1972 / Belgian Lambert 72) to ensure metric accuracy across Wallonia.
-• Spatial Overlay: Municipal and statistical sector polygons are intersected with ALEA_INOND hazard classes (Aléa faible, moyen, élevé) to compute both absolute flooded area (km²) and relative exposure percentages.
-• Pre-computed Outputs: flood_share_liege.csv and exposure_liege.csv store the aggregated tabular results so the dashboard and downstream charts can be inspected without re-running heavy geometric intersections.
+## Limitations
+- Resident figures assume an even spread within each sector. No buildings, insured values or losses.
+- A hazard zone is not a damage forecast, and one flood cannot validate a whole hazard map.
+- The two maps were produced differently (for example, river beds may be treated differently).
+- Liège province only.
