@@ -1,10 +1,19 @@
-# Flood exposure in Wallonia: Liège province
+# Beyond the Mapped Zones
+### Flood exposure and the July 2021 floods in Liège province, Belgium
 
-Which municipalities in Liège province are most exposed to flood hazard, and how far did the July 2021 flood reach beyond the mapped zones?
+*Written assignment, DLBDSEDAV01 Exploratory Data Analysis and Visualization (Task 3), IU International University of Applied Sciences*
 
-An interactive dashboard (Dash, Plotly, GeoPandas) with a map linked to a ranking, an income scatterplot and a district comparison.
+## Research questions
+1. Which municipalities have the most land and residents in mapped flood hazard zones?
+2. How far did the July 2021 floods extend beyond those zones?
+3. How does exposure relate to income?
 
-## First results (estimates)
+## Dashboard
+An interactive map linked to a ranking chart, an income scatterplot and a district comparison. Selecting a municipality in any view highlights it in the others. A menu switches between exposure measures, and the July 2021 flooded areas can be shown on the map.
+
+Built with Python, GeoPandas, Plotly and Dash.
+
+## Selected results (estimates)
 
 | Finding | Value |
 |---|---|
@@ -13,7 +22,14 @@ An interactive dashboard (Dash, Plotly, GeoPandas) with a map linked to a rankin
 | Residents in July 2021 flooded areas, Liège / Verviers | about 9,680 / 9,040 |
 | Flooded area outside any mapped hazard zone, Verviers | 81% |
 
-## Data (not included in the repository)
+## Quick start
+The files needed by the dashboard are in `app_data/`, so no download is required (Python 3.12):
+
+    pip install -r requirements.txt
+    python dashboard.py            # then open http://127.0.0.1:8050
+
+## Rebuild from the raw data
+Only needed to reproduce the results. The raw files are not in the repository.
 
 | Folder | Content | Source |
 |---|---|---|
@@ -25,7 +41,7 @@ An interactive dashboard (Dash, Plotly, GeoPandas) with a map linked to a rankin
 
 Downloaded in December 2026. Licences: TO CHECK for each dataset.
 
-## Run
+## How to run
 
 Python 3.12, from the project folder:
 
@@ -36,9 +52,7 @@ Python 3.12, from the project folder:
     python exposure_residents.py   # creates exposure_liege.csv
     python download_july2021.py    # fetches the July 2021 areas
     python july2021.py             # creates july2021_liege.csv and .geojson
-    python dashboard.py            # then open http://127.0.0.1:8050
-
-The first dashboard start prepares `july2021_light.geojson`. Delete that file if you regenerate the July 2021 data.
+    python make_app_data.py        # refreshes app_data/
 
 Earlier land-only steps, not needed for the dashboard: `flood_share_one_municipality.py` and `flood_share_liege_province.py`.
 
@@ -55,3 +69,6 @@ Earlier land-only steps, not needed for the dashboard: `flood_share_one_municipa
 - A hazard zone is not a damage forecast, and one flood cannot validate a whole hazard map.
 - The two maps were produced differently (for example, river beds may be treated differently).
 - Liège province only.
+
+## Use of AI
+The code and this README were written with the help of Claude (Anthropic). I chose the topic and ran the pipeline on the official data.

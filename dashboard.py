@@ -1,21 +1,15 @@
-"""Linked flood exposure dashboard, Liège province."""
+"""Linked flood exposure dashboard, Liège province. Reads the small files in app_data/."""
 from pathlib import Path
 import json
-import geopandas as gpd
 import pandas as pd
 import plotly.graph_objects as go
-from shapely.geometry import MultiPolygon
 from dash import Dash, Input, Output, ctx, dcc, html
 
-# Municipality shapes
-sectors = gpd.read_file(next(Path("data/sectors").rglob("*.shp")))
-sectors = sectors[sectors["T_PROVI_FR"].str.contains("Liège", na=False)].to_crs(31370)
-towns = sectors.dissolve(by="CNIS5_2026", aggfunc="first").reset_index()
-towns["geometry"] = towns.geometry.simplify(50)  # metres, keeps the map fast
-towns["nis_code"] = towns["CNIS5_2026"].astype(int).astype(str)
+DATA = Path(__file__).parent / "app_data"
+df = pd.read_csv(DATA / "municipalities.csv", dtype={"nis_code": str})
+shapes = json.loads((DATA / "towns.geojson").read_text(encoding="utf-8"))
+july = json.loads((DATA / "july2021.geojson").read_text(encoding="utf-8"))
 
-# Flood shares and 2024 income
-flood = pd.read_csv("exposure_liege.csv", dtype={"nis_code": str})
 MEASURES = {
     "res_low_up": "Estimated residents exposed (low hazard or higher)",
     "res_high": "Estimated residents exposed (high hazard)",
@@ -25,38 +19,8 @@ MEASURES = {
     "res_2021": "Estimated residents in July 2021 flooded areas",
     "outside_pct": "% of July 2021 flooded area outside mapped hazard",
 }
-flood["res_low_up_pct"] = (100 * flood["res_low_up"] / flood["residents"]).round(1)
-july = None
-if Path("july2021_liege.csv").exists() and Path("july2021_liege.geojson").exists():
-    flood = flood.merge(pd.read_csv("july2021_liege.csv", dtype={"nis_code": str}), on="nis_code", how="left")
-    light = Path("july2021_light.geojson")
-    if not light.exists():  # prepared once, then reused
-        print("Preparing the pink layer (first time only)...", flush=True)
-        water = gpd.read_file("july2021_liege.geojson").to_crs(31370).explode(ignore_index=True)
-        water = water[(water.geom_type == "Polygon") & (water.area > 5000)]  # drop tiny patches
-        water = water.geometry.simplify(40)  # display only
-        # group the patches into one shape without merging them again (that step is slow)
-        one = MultiPolygon([g for g in water if g.geom_type == "Polygon" and not g.is_empty])
-        light.write_text(gpd.GeoSeries([one], crs=31370).to_crs(4326).to_json(), encoding="utf-8")
-    july = json.loads(light.read_text(encoding="utf-8"))
-    print("July 2021 layer ready", flush=True)
-else:  # July 2021 data not there yet: hide those views
-    del MEASURES["res_2021"], MEASURES["outside_pct"]
-inc = pd.read_excel(next(Path("data/income").rglob("*.xlsx")))
-needed = ["CD_YEAR", "CD_MUNTY_REFNIS", "MS_TOT_NET_TAXABLE_INC", "MS_TOT_RESIDENTS"]
-if not set(needed) <= set(inc.columns):
-    raise SystemExit(f"Unexpected income columns: {list(inc.columns)}")
-inc = inc[inc["CD_YEAR"] == 2024].copy()
-inc["nis_code"] = inc["CD_MUNTY_REFNIS"].astype(int).astype(str)
-inc = inc.groupby("nis_code")[needed[2:]].sum().reset_index()
-inc["income"] = inc["MS_TOT_NET_TAXABLE_INC"] / inc["MS_TOT_RESIDENTS"]
-
-df = flood.merge(inc, on="nis_code", how="left")
-df = df.merge(towns[["nis_code", "T_ARRD_FR"]], on="nis_code")
-print("Municipalities without income data:", int(df["income"].isna().sum()))
 
 palette_all = ["#ffffb2", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494"]
-shapes = json.loads(towns[["nis_code", "geometry"]].to_crs(4326).to_json())
 
 def figures(sel, measure="res_low_up", overlay=False):
     label = MEASURES[measure]
