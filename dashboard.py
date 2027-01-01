@@ -1,6 +1,7 @@
 """Linked flood exposure dashboard, Liège province. Reads the small files in app_data/."""
 from pathlib import Path
 import json
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from dash import Dash, Input, Output, ctx, dcc, html
@@ -22,16 +23,30 @@ MEASURES = {
 
 palette_all = ["#ffffb2", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494"]
 
+# Fixed, round class limits: easier to read than quantile edges such as 21-224
+BREAKS = {
+    "res_low_up": [250, 500, 1000, 2000],
+    "res_high": [100, 250, 500, 1000],
+    "land_all_pct": [3, 6, 10, 15],
+    "land_high_pct": [1, 2, 3, 5],
+    "res_low_up_pct": [2, 5, 10, 20],
+    "res_2021": [100, 500, 1000, 2000],
+    "outside_pct": [10, 25, 40, 60],
+}
+
 def figures(sel, measure="res_low_up", overlay=False):
     label = MEASURES[measure]
     unit = "%" if measure.endswith("pct") else " residents"
     values = df[measure]
-    # Quantile classes: about the same number of municipalities in each
-    cls, edges = pd.qcut(values, 5, labels=False, retbins=True, duplicates="drop")
-    n = len(edges) - 1
-    palette = palette_all[:n]
+    limits = BREAKS[measure]
+    cls = np.digitize(values, limits)  # 0 to 4; a value on a limit goes to the higher class
+    n = len(limits) + 1
+    palette = palette_all
     scale = [[x, c] for i, c in enumerate(palette) for x in (i / n, (i + 1) / n)]
-    ticks = [f"{edges[i]:,.1f}–{edges[i+1]:,.1f}" for i in range(n)]
+    suffix = "%" if unit == "%" else ""
+    ticks = ([f"under {limits[0]:,}{suffix}"]
+             + [f"{low:,} to {high:,}{suffix}" for low, high in zip(limits, limits[1:])]
+             + [f"{limits[-1]:,}{suffix} or more"])
     hit = df["nis_code"] == sel
     base = [palette[int(c)] for c in cls]  # same class colors in every chart
     colors = ["#e31a1c" if h else c for h, c in zip(hit, base)]
