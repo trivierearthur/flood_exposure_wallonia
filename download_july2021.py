@@ -1,16 +1,15 @@
 """Download the July 2021 flooded areas around Liège province from the SPW map server."""
-
 import json
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
 import geopandas as gpd
 import pandas as pd
+import truststore
 
-URL = (
-    "https://geoservices.wallonie.be/arcgis/rest/services/EAU/ZONES_INONDEES/MapServer"
-)
+truststore.inject_into_ssl()  # verify certificates with the Windows certificate store
 
+URL = "https://geoservices.wallonie.be/arcgis/rest/services/EAU/ZONES_INONDEES/MapServer"
 
 def fetch(url, params):
     with urlopen(url, urlencode(params).encode(), timeout=180) as response:
@@ -18,7 +17,6 @@ def fetch(url, params):
     if "error" in data:
         raise SystemExit(f"Server error: {data['error']}")
     return data
-
 
 sectors = gpd.read_file(next(Path("data/sectors").rglob("*.shp")))
 sectors = sectors[sectors["T_PROVI_FR"].str.contains("Liège", na=False)]
@@ -31,20 +29,10 @@ for layer in fetch(URL, {"f": "json"})["layers"]:
         continue
     offset = 0
     while True:
-        data = fetch(
-            f"{URL}/{layer['id']}/query",
-            {
-                "where": "1=1",
-                "geometry": box,
-                "geometryType": "esriGeometryEnvelope",
-                "inSR": 31370,
-                "outSR": 4326,
-                "outFields": "",
-                "resultOffset": offset,
-                "resultRecordCount": 500,
-                "f": "geojson",
-            },
-        )
+        data = fetch(f"{URL}/{layer['id']}/query", {
+            "where": "1=1", "geometry": box, "geometryType": "esriGeometryEnvelope",
+            "inSR": 31370, "outSR": 4326, "outFields": "", "resultOffset": offset,
+            "resultRecordCount": 500, "f": "geojson"})
         found = data.get("features", [])
         if not found:
             break
