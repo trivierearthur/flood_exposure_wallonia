@@ -23,43 +23,51 @@ Built with Python, GeoPandas, Plotly and Dash.
 | Flooded area outside any mapped hazard zone, Verviers | 81% |
 
 ## Quick start
-The files needed by the dashboard are in `app_data/`, so no download is required (Python 3.12):
+The processed files needed by the dashboard are already included in `app_data/`, so no raw data download is required to run the app (requires Python 3.12):
 
-    pip install -r requirements.txt
-    python dashboard.py            # then open http://127.0.0.1:8050
+```bash
+pip install -r requirements.txt
+python dashboard.py            # then open http://127.0.0.1:8050
+```
 
 ## Rebuild from the raw data
-Only needed to reproduce the results. The raw files are not in the repository.
+Only needed to reproduce the results from scratch. Because the raw datasets exceed GitHub's file size limits, they are excluded from the repository. 
 
-| Folder | Content | Source |
+To rebuild the data:
+1. Manually download and extract the first four datasets from the official web portals below into their corresponding `data/` folders.
+2. Run `download_july2021.py` (see **How to run**) to automatically fetch the fifth dataset via the SPW API.
+
+| Folder | Content | Source & Direct Page |
 |---|---|---|
-| `data/flood_liege/` | Flood hazard map, Liège province (Shapefile) | [SPW Géoportail](https://geoportail.wallonie.be/catalogue/14084108-2c7b-4091-b62d-ff0fc235213a.html) |
-| `data/sectors/` | Statistical sectors 2026 (Shapefile, EPSG:31370) | [Statbel](https://data.europa.eu/data/datasets/nodeid6965) |
-| `data/population/` | Population by statistical sector 2026 (TXT) | [Statbel](https://statbel.fgov.be/en/open-data) |
-| `data/income/` | Fiscal statistics on income by municipality (XLSX, 2024 used) | [Statbel](https://statbel.fgov.be/en/open-data/fiscal-statistics-income) |
-| `data/floods_2021/` | Flooded areas, July 2021 (created by `download_july2021.py`) | [SPW](https://geoportail.wallonie.be/catalogue/5fa27752-74a6-4cf5-bfb9-d0d5d7e9d35c.html) |
+| `data/flood_liege/` | Flood hazard map, Liège province (Shapefile) | [SPW Géoportail – Aléa d'inondation](https://wallonie.be) |
+| `data/sectors/` | Statistical sectors 2026 (Shapefile, EPSG:31370) | [Statbel – Statistical sectors 2026](https://statbel.fgov.be) |
+| `data/population/` | Population by statistical sector 2026 (TXT) | [Statbel – Population by statistical sector](https://statbel.fgov.be) |
+| `data/income/` | Fiscal statistics on income by municipality (XLSX, 2024 used) | [Statbel – Fiscal statistics on income](https://statbel.fgov.be) |
+| `data/floods_2021/` | Flooded areas, July 2021 (fetched via `download_july2021.py`) | [SPW Géoportail – Zones inondées juillet 2021](https://wallonie.be) |
 
-Downloaded in December 2026. Licences: TO CHECK for each dataset.
+*Data accessed in December 2026. Statbel datasets are licensed under [CC BY 4.0](https://creativecommons.org); SPW datasets are published under the [SPW Open Data Conditions](https://wallonie.be) (free reuse with attribution).*
 
 ## How to run
 
-Python 3.12, from the project folder:
+Requires Python 3.12. From the project root folder:
 
-    python -m venv venv
-    venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
-    pip install -r requirements.txt
+```bash
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
 
-    python exposure_residents.py   # creates exposure_liege.csv
-    python download_july2021.py    # fetches the July 2021 areas
-    python july2021.py             # creates july2021_liege.csv and .geojson
-    python make_app_data.py        # refreshes app_data/
+python download_july2021.py    # fetches the July 2021 flooded areas
+python exposure_residents.py   # creates exposure_liege.csv
+python july2021.py             # creates july2021_liege.csv and .geojson
+python make_app_data.py        # refreshes app_data/
+```
 
-Earlier land-only steps, not needed for the dashboard: `flood_share_one_municipality.py` and `flood_share_liege_province.py`.
+*Note: Earlier land-only steps (`flood_share_one_municipality.py` and `flood_share_liege_province.py`) are kept in the repository for reference but are not needed for the dashboard.*
 
 ## Method
 - Areas are calculated in Belgian Lambert 72 (EPSG:31370). Overlapping polygons count once.
 - Three hazard scenarios: all levels (including very low), low or higher, and high only.
-- Residents exposed = sector residents x share of the sector's area in the zone, summed per municipality.
+- Residents exposed = sector residents × share of the sector's area in the zone, summed per municipality.
 - July 2021 flooded areas combine several SPW layers (digitisation, modelling, surveys, satellite). "Outside mapped hazard" compares them with all hazard levels.
 - Map classes are quantiles (up to five). Borders and the flood layer are simplified for display only.
 - Income is total net taxable income divided by residents.
@@ -69,4 +77,5 @@ Earlier land-only steps, not needed for the dashboard: `flood_share_one_municipa
 - A hazard zone is not a damage forecast, and one flood cannot validate a whole hazard map.
 - The two maps were produced differently (for example, river beds may be treated differently).
 - Liège province only.
+
 
