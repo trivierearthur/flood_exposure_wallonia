@@ -70,5 +70,3 @@ Earlier land-only steps, not needed for the dashboard: `flood_share_one_municipa
 - The two maps were produced differently (for example, river beds may be treated differently).
 - Liège province only.
 
-## Use of AI
-The code and this README were written with the help of Claude (Anthropic). I chose the topic and ran the pipeline on the official data.
